@@ -1,0 +1,157 @@
+-- Serviços
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local Backpack = player:WaitForChild("Backpack")
+
+-- GUI
+local gui = script.Parent
+local mainFrame = gui:WaitForChild("MainFrame")
+local adminButton = gui:WaitForChild("AdminButton")
+
+-- Lista de admins
+local adminList = {"SeuNomeDeUsuario"} -- coloque seu Roblox username aqui
+
+local function isAdmin()
+    for _, name in pairs(adminList) do
+        if player.Name == name then
+            return true
+        end
+    end
+    return false
+end
+
+-- Painel inicialmente escondido
+mainFrame.Visible = false
+
+-- Botão abrir/fechar painel
+adminButton.MouseButton1Click:Connect(function()
+    if isAdmin() then
+        mainFrame.Visible = not mainFrame.Visible
+        if mainFrame.Visible then
+            updateTools()
+            updateTeleport()
+            updateKick()
+        end
+    else
+        warn("Você não é admin!")
+    end
+end)
+
+-- === ABA TOOLS ===
+local toolsFrame = Instance.new("Frame")
+toolsFrame.Size = UDim2.new(0, 250, 0, 250)
+toolsFrame.Position = UDim2.new(0, 10, 0, 50)
+toolsFrame.BackgroundColor3 = Color3.fromRGB(50,50,50)
+toolsFrame.Parent = mainFrame
+
+local toolsLayout = Instance.new("UIListLayout")
+toolsLayout.Padding = UDim.new(0,5)
+toolsLayout.SortOrder = Enum.SortOrder.LayoutOrder
+toolsLayout.Parent = toolsFrame
+
+local function updateTools()
+    toolsFrame:ClearAllChildren()
+    toolsLayout.Parent = toolsFrame
+    for _, tool in pairs(Backpack:GetChildren()) do
+        if tool:IsA("Tool") then
+            local button = Instance.new("TextButton")
+            button.Size = UDim2.new(1, -10, 0, 40)
+            button.Text = "Equipar: "..tool.Name
+            button.BackgroundColor3 = Color3.fromRGB(100,100,100)
+            button.Parent = toolsFrame
+            button.MouseButton1Click:Connect(function()
+                if player.Character and player.Character:FindFirstChild("Humanoid") then
+                    player.Character.Humanoid:EquipTool(tool)
+                end
+            end)
+        end
+    end
+end
+
+Backpack.ChildAdded:Connect(updateTools)
+Backpack.ChildRemoved:Connect(updateTools)
+
+-- === ABA TELEPORTE ===
+local teleportFrame = Instance.new("Frame")
+teleportFrame.Size = UDim2.new(0, 250, 0, 200)
+teleportFrame.Position = UDim2.new(0, 270, 0, 50)
+teleportFrame.BackgroundColor3 = Color3.fromRGB(60,60,60)
+teleportFrame.Parent = mainFrame
+
+local tpLayout = Instance.new("UIListLayout")
+tpLayout.Padding = UDim.new(0,5)
+tpLayout.SortOrder = Enum.SortOrder.LayoutOrder
+tpLayout.Parent = teleportFrame
+
+local teleportPoints = {
+    ["Spawn"] = CFrame.new(0,10,0),
+    ["Centro"] = CFrame.new(50,10,50),
+    ["Montanha"] = CFrame.new(100,50,0)
+}
+
+local function updateTeleport()
+    teleportFrame:ClearAllChildren()
+    tpLayout.Parent = teleportFrame
+    for name, cf in pairs(teleportPoints) do
+        local button = Instance.new("TextButton")
+        button.Size = UDim2.new(1, -10, 0, 40)
+        button.Text = "Teleport: "..name
+        button.BackgroundColor3 = Color3.fromRGB(120,120,120)
+        button.Parent = teleportFrame
+        button.MouseButton1Click:Connect(function()
+            if player.Character and player.Character.PrimaryPart then
+                player.Character:SetPrimaryPartCFrame(cf)
+            end
+        end)
+    end
+end
+
+-- === ABA GAMEPASS ===
+local gamepassButton = Instance.new("TextButton")
+gamepassButton.Size = UDim2.new(0, 100, 0, 50)
+gamepassButton.Position = UDim2.new(0, 10, 0, 10)
+gamepassButton.Text = "Resgatar Gamepass"
+gamepassButton.Parent = mainFrame
+
+gamepassButton.MouseButton1Click:Connect(function()
+    local leaderstats = player:FindFirstChild("leaderstats") or Instance.new("Folder", player)
+    leaderstats.Name = "leaderstats"
+    local pass = leaderstats:FindFirstChild("AvenLPass") or Instance.new("BoolValue", leaderstats)
+    pass.Name = "AvenLPass"
+    pass.Value = true
+    gamepassButton.Text = "Resgatado!"
+end)
+
+-- === ABA KICK ===
+local kickFrame = Instance.new("Frame")
+kickFrame.Size = UDim2.new(0, 250, 0, 200)
+kickFrame.Position = UDim2.new(0, 530, 0, 50)
+kickFrame.BackgroundColor3 = Color3.fromRGB(150,50,50)
+kickFrame.Parent = mainFrame
+
+local kickLayout = Instance.new("UIListLayout")
+kickLayout.Padding = UDim.new(0,5)
+kickLayout.SortOrder = Enum.SortOrder.LayoutOrder
+kickLayout.Parent = kickFrame
+
+local function updateKick()
+    kickFrame:ClearAllChildren()
+    kickLayout.Parent = kickFrame
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= player then
+            local button = Instance.new("TextButton")
+            button.Size = UDim2.new(1, -10, 0, 40)
+            button.Text = "Kick: "..p.Name
+            button.BackgroundColor3 = Color3.fromRGB(180,50,50)
+            button.Parent = kickFrame
+            button.MouseButton1Click:Connect(function()
+                if isAdmin() then
+                    p:Kick("Removido pelo admin AvenL!")
+                end
+            end)
+        end
+    end
+end
+
+Players.PlayerAdded:Connect(updateKick)
+Players.PlayerRemoving:Connect(updateKick)
